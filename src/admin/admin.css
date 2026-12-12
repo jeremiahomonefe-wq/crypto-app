@@ -1,0 +1,26 @@
+body { background: #fafafc; }
+.adm { display: grid; grid-template-columns: 232px 1fr; min-height: 100dvh; }
+.side { background: #fff; border-right: 1px solid var(--line); padding: 22px 14px; position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 4px; }
+.side .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; padding: 4px 10px 18px; }
+.side .brand span { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #7fd8ff, #3aa7e8); display: grid; place-items: center; color: #fff; }
+.nv { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; font-weight: 600; font-size: 15px; color: #3b3b4a; text-align: left; width: 100%; }
+.nv:hover { background: var(--tile2); } .nv.on { background: var(--brand-soft); color: var(--brand); }
+.nv .badge { margin-left: auto; background: var(--neg); color: #fff; border-radius: 99px; font-size: 12px; padding: 1px 8px; font-weight: 700; }
+.main { padding: 28px 36px 60px; max-width: 1180px; width: 100%; }
+.main h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -.6px; } .main .subtle { color: var(--mut); margin: 0 0 24px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+.stat { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; } .stat b { display: block; font-size: 28px; letter-spacing: -.8px; margin-top: 4px; } .stat span { color: var(--mut); font-size: 14px; font-weight: 600; }
+.stat.warn b { color: var(--neg); }
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 6px 20px 16px; margin-bottom: 22px; } .panel h2 { font-size: 17px; margin: 16px 0 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; } th { text-align: left; color: var(--mut); font-weight: 600; font-size: 13px; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+td { padding: 11px 8px; border-bottom: 1px solid #f1f1f5; vertical-align: middle; } tr:last-child td { border-bottom: 0; }
+.num { text-align: right; font-variant-numeric: tabular-nums; } .mono { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+.sbtn { padding: 7px 13px; border-radius: 10px; background: var(--tile); font-weight: 650; font-size: 13.5px; margin-left: 6px; } .sbtn.pri { background: var(--brand); color: #fff; } .sbtn.dng { background: var(--neg-soft); color: var(--neg); } .sbtn[disabled] { opacity: .5; }
+.adm .input { height: 46px; font-size: 16px; border-radius: 12px; } .adm .field { margin-bottom: 14px; }
+textarea.input { height: 86px; padding-top: 12px; resize: vertical; font-weight: 500; }
+.modal { position: fixed; inset: 0; background: rgba(13,13,18,.4); display: grid; place-items: center; z-index: 50; } .modal .box { background: #fff; border-radius: 22px; padding: 24px; width: min(520px, 94vw); max-height: 90dvh; overflow: auto; }
+.modal h3 { margin: 0 0 6px; font-size: 20px; }
+.seg { display: flex; gap: 8px; margin-bottom: 14px; } .seg button { flex: 1; padding: 11px; border-radius: 12px; background: var(--tile); font-weight: 650; } .seg button.on { background: var(--brand-soft); color: var(--brand); outline: 2px solid var(--brand); }
+.pill2 { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--tile); } .pill2.ok { background: var(--pos-soft); color: var(--pos); } .pill2.bad { background: var(--neg-soft); color: var(--neg); } .pill2.warn { background: var(--warn-soft); color: var(--warn); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; } .login { max-width: 420px; margin: 12vh auto; padding: 0 20px; }
+@media (max-width: 900px) { .adm { grid-template-columns: 1fr; } .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px 14px; gap: 2px; border-right: 0; border-bottom: 1px solid var(--line); } .nv { width: auto; padding: 9px 12px; } .side .brand { padding: 4px 10px; } .sp-grow { display: none; } .role { margin-left: auto; padding: 0 8px !important; } .grid4 { grid-template-columns: repeat(2, 1fr); } .two { grid-template-columns: 1fr; } .main { padding: 20px 16px 60px; } }

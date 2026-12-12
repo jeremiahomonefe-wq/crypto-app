@@ -1,0 +1,40 @@
+{
+  "name": "crypto-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "genkeys": "tsx scripts/gen-keys.ts",
+    "selftest": "tsx scripts/selftest.ts",
+    "dev": "vite",
+    "dev:demo": "vite --mode demo",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "security:secrets": "tsx scripts/scan-secrets.ts",
+    "security:history": "tsx scripts/scan-secrets.ts --history",
+    "security:bundle": "npm run build && tsx scripts/scan-secrets.ts --dist",
+    "security:deps": "npm audit --omit=dev && npx --yes depcheck --ignores=\"@types/*,typescript,tsx\"",
+    "security": "npm run typecheck && npm run selftest && npm run security:secrets && npm run security:bundle && npm run security:deps",
+    "admin:create": "tsx scripts/create-admin.ts",
+    "keys:rotate": "tsx scripts/rotate-keys.ts",
+    "build:demo": "vite build --mode demo"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "@supabase/supabase-js": "^2.120.0",
+    "hono": "^4.13.23",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}
