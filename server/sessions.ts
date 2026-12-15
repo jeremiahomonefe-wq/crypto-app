@@ -24,7 +24,7 @@ export async function startSession(c: Context, kind: Kind, userId: string, mfa =
     id_hash: sha(raw), kind, user_id: userId, mfa, expires_at: new Date(Date.now() + p.abs * 1000).toISOString(),
     idle_seconds: p.idle, ip: clientIp(c), ua: (c.req.header('user-agent') ?? '').slice(0, 200),
   });
-  if (error) throw new Error('session_create_failed');
+  if (error) { console.error('session insert failed', error.code); throw new Error('session_create_failed'); }
   setCookie(c, cookieName(c, kind), raw, cookieOptions(c, p.abs));
 }
 

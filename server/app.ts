@@ -44,7 +44,7 @@ secure.route('/tools', tools);
 app.route('/', secure);
 
 app.onError((err, c) => {
-  console.error('unhandled', err.name);   // name only: messages can carry provider/PII fragments
+  console.error('unhandled', c.req.path, err.name, err.message.startsWith('Missing env ') || err.message === 'session_create_failed' ? err.message : '');   // name only: messages can carry provider/PII fragments
   return c.json({ error: 'server_error' }, 500);
 });
 

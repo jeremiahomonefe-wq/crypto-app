@@ -46,7 +46,7 @@ const ERRORS: Record<string, string> = {
   slow_down: 'Too many requests. Please wait a moment.', bad_input: 'Please check the details and try again.', unsupported_asset: 'That asset is not available.',
   bad_destination: 'Choose a valid saved destination.', destination_mismatch: 'That address is for a different asset.', already_verified: 'You are already verified.',
 };
-export const errText = (code?: string) => ERRORS[code ?? ''] ?? 'Something went wrong. Please try again.';
+export const errText = (code?: string) => ERRORS[code ?? ''] ?? `Something went wrong${code ? ` (${code})` : ''}. Please try again.`;
 
 export const commas = (s: string) => { const [i, d] = s.split('.'); return i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (d !== undefined ? '.' + d : ''); };
 export const fmtCrypto = (n: number) => `${Number(n.toFixed(8)).toLocaleString('en-US', { maximumFractionDigits: 8 })}`;
