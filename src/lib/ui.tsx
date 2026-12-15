@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Backspace, CaretRight, CircleNotch, Copy, Check } from '@phosphor-icons/react';
+import { ArrowLeft, Backspace, CaretRight, CircleNotch, Copy, Check, Eye, EyeSlash } from '@phosphor-icons/react';
 
 export const TOKEN_COLORS: Record<string, string> = { USDT: '#26a17b', USDC: '#2775ca', BTC: '#f7931a', ETH: '#627eea', TRX: '#e50914', SOL: '#9945ff' };
 export function TokenIcon({ symbol, size = 52 }: { symbol: string; size?: number }) {
@@ -44,6 +44,15 @@ export function Header({ title, onBack }: { title: string; onBack: () => void })
 }
 export function Btn({ children, busy, variant, ...p }: { children: ReactNode; busy?: boolean; variant?: 'soft' | 'ghost' } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (<button {...p} disabled={p.disabled || busy} className={`btn ${variant ?? ''}`}>{busy ? <CircleNotch size={24} weight="bold" className="spin" /> : children}</button>);
+}
+export function PasswordInput({ style, ...p }: React.InputHTMLAttributes<HTMLInputElement>) {
+  const [show, setShow] = useState(false);
+  return (<div style={{ position: 'relative', marginBottom: style?.marginBottom }}>
+    <input {...p} className="input" style={{ ...style, marginBottom: 0, paddingRight: 56 }} type={show ? 'text' : 'password'} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+    <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}
+      style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', width: 44, height: 44, display: 'grid', placeItems: 'center', background: 'none', border: 0, color: 'var(--mut)', cursor: 'pointer' }}>
+      {show ? <EyeSlash size={22} /> : <Eye size={22} />}</button>
+  </div>);
 }
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (<div className="field"><label>{label}</label>{children}</div>);

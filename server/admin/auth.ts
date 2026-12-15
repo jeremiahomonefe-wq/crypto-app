@@ -16,7 +16,7 @@ const GENERIC = { error: 'invalid_credentials' };
 adminAuth.post('/login', async (c) => {
   const { email: raw, password, code } = c.get('in') ?? {};
   const email = normEmail(raw);
-  if (!email || typeof password !== 'string' || password.length > 128 || typeof code !== 'string') return c.json(GENERIC, 401);
+  if (!email || typeof password !== 'string' || password.length > 4096 || typeof code !== 'string') return c.json(GENERIC, 401);
   const ek = await emailKey('alogin', email);
   if (!(await allow(ipKey(c, 'alogin'), 900, 10)) || !(await allow(ek, 900, 5))) return c.json({ error: 'slow_down' }, 429);
 

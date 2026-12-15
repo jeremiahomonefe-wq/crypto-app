@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { SealCheck, UserCircle, ShieldCheck, Coins, Sliders, Lightbulb, Headset, DotsThreeCircle, SignOut, Trophy, IdentificationCard, LockKey, Password, Devices, Moon, Sun, Desktop, Warning, CheckCircle, PencilSimple, Eye, FileText, Trash, ShieldWarning } from '@phosphor-icons/react';
 import { api, ok, errText, fmtNgn, timeAgo, getTheme, setTheme, type Theme } from '../lib/api';
-import { AssetIcon, Btn, CopyBtn, Field, Header, Note, Sheet, Skeleton, SRow, Toggle } from '../lib/ui';
+import { AssetIcon, Btn, CopyBtn, Field, Header, Note, Sheet, Skeleton, SRow, Toggle, PasswordInput } from '../lib/ui';
 import PinSetup from './PinSetup';
 import type { Open, Page } from './nav';
 
@@ -77,12 +77,12 @@ export function Security({ onBack }: { onBack: () => void }) {
       {!s.current && <button className="link" style={{ marginLeft: 'auto' }} onClick={async () => { await api.call('/api/account/sessions/revoke', { handle: s.handle }); load(); }}>Sign out</button>}</div>))}</div>}
     {sess && sess.length > 1 && <Btn variant="soft" onClick={async () => { await api.call('/api/account/sessions/revoke-others'); load(); }}><SignOut size={20} weight="bold" />Sign out all other devices</Btn>}
     <Note icon={<ShieldWarning size={22} weight="duotone" />}>Don't recognise a device? Sign it out and change your password right away.</Note>
-    {pw && (<Sheet onClose={() => setPw(false)}><h3>Change password</h3><p className="sub">Use 10+ characters you do not use elsewhere</p>
+    {pw && (<Sheet onClose={() => setPw(false)}><h3>Change password</h3><p className="sub">Use any password you like</p>
       {pwOk ? <Note kind="info">Password updated. Other devices were signed out.</Note> : (<>
-        <input className="input" style={{ fontSize: 17, marginBottom: 12 }} type="password" autoComplete="current-password" placeholder="Current password" value={cur} onChange={(e) => setCur(e.target.value)} />
-        <input className="input" style={{ fontSize: 17, marginBottom: 14 }} type="password" autoComplete="new-password" placeholder="New password" value={nxt} onChange={(e) => setNxt(e.target.value)} />
+        <PasswordInput style={{ fontSize: 17, marginBottom: 12 }} autoComplete="current-password" placeholder="Current password" value={cur} onChange={(e) => setCur(e.target.value)} />
+        <PasswordInput style={{ fontSize: 17, marginBottom: 14 }} autoComplete="new-password" placeholder="New password" value={nxt} onChange={(e) => setNxt(e.target.value)} />
         {pwErr && <Note kind="bad">{pwErr}</Note>}
-        <Btn busy={busy} disabled={!cur || nxt.length < 10} onClick={async () => { setBusy(true); const r = await api.call('/api/auth/password/change', { current: cur, next: nxt }); setBusy(false); ok(r) ? (setPwOk(true), load()) : setPwErr(errText(r.data?.error)); }}>Update password</Btn></>)}</Sheet>)}</>);
+        <Btn busy={busy} disabled={!cur || !nxt} onClick={async () => { setBusy(true); const r = await api.call('/api/auth/password/change', { current: cur, next: nxt }); setBusy(false); ok(r) ? (setPwOk(true), load()) : setPwErr(errText(r.data?.error)); }}>Update password</Btn></>)}</Sheet>)}</>);
 }
 
 export function Preferences({ onBack }: { onBack: () => void }) {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { SquaresFour, ListMagnifyingGlass, BellRinging, Coins, UsersThree, ClockCounterClockwise, SignOut, ShieldCheck, CircleNotch, Headset } from '@phosphor-icons/react';
 import { api, ok, fmtNgn, timeAgo, DEMO } from '../lib/api';
-import { Btn, Field, Note } from '../lib/ui';
+import { Btn, Field, Note, PasswordInput } from '../lib/ui';
 
 const A = '/api/admin';
 const post = (p: string, d?: unknown) => api.call(`${A}${p}`, d);
@@ -21,7 +21,7 @@ function Login({ onIn }: { onIn: () => void }) {
   return (<div className="login"><div className="avatar" style={{ width: 64, height: 64, marginBottom: 18 }}><ShieldCheck size={32} weight="duotone" /></div>
     <h1 style={{ fontSize: 30, margin: '0 0 6px' }}>Admin sign in</h1><p className="lead">Restricted. All activity is logged.</p>
     <Field label="Email"><input className="input" type="email" autoComplete="username" value={f.email} onChange={(x) => setF({ ...f, email: x.target.value.trim() })} /></Field>
-    <Field label="Password"><input className="input" type="password" autoComplete="current-password" value={f.password} onChange={(x) => setF({ ...f, password: x.target.value })} /></Field>
+    <Field label="Password"><PasswordInput autoComplete="current-password" value={f.password} onChange={(x) => setF({ ...f, password: x.target.value })} /></Field>
     <Field label="Authenticator code"><input className="input" inputMode="numeric" maxLength={6} autoComplete="one-time-code" value={f.code} onChange={(x) => setF({ ...f, code: x.target.value.replace(/\D/g, '') })} onKeyDown={(x) => x.key === 'Enter' && go()} placeholder="6 digits" /></Field>
     {e && <Note kind="bad">{e}</Note>}<Btn busy={busy} disabled={!f.email || !f.password || f.code.length !== 6} onClick={go}>Sign in</Btn></div>);
 }

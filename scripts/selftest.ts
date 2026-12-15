@@ -205,9 +205,8 @@ const dev: any = await (await ck.request('http://localhost/x')).json(); assert.e
 console.log('ok  HTTPS enforced, CSRF layers, HSTS, cookie flags, limiter fails closed');
 
 // 14. Passwords, admin TOTP, uploads
-assert.equal(secu.passwordProblem('Tr0ub4dor&3xyz'), null);
-for (const bad of ['short1', 'password1234', '1111111111', '12345678901', 'aaaaaaaaaaaa', 'x'.repeat(129), 42 as any]) assert.ok(secu.passwordProblem(bad), `rejects ${String(bad).slice(0, 12)}`);
-assert.ok(secu.passwordProblem('janedoe-2024-xx', 'janedoe@mail.com'), 'contains the email name');
+for (const good of ['1', 'abc', 'x'.repeat(500)]) assert.equal(secu.passwordProblem(good), null);
+for (const bad of ['', 'x'.repeat(4097), 42 as any]) assert.ok(secu.passwordProblem(bad));
 assert.equal(secu.normEmail('  Ada@Example.COM '), 'ada@example.com'); assert.equal(secu.normEmail('no-at-sign'), null); assert.equal(secu.normEmail('a b@c.co'), null); assert.equal(secu.normEmail(42), null);
 { // HIBP k-anonymity: only the 5-char prefix is sent; fail-open when unreachable
   process.env.PWNED_CHECK = 'on'; const sha = createHash('sha1').update('Tr0ub4dor&3xyz').digest('hex').toUpperCase(); const real = globalThis.fetch; let asked = '';

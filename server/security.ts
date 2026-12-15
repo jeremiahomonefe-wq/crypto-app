@@ -49,16 +49,9 @@ export const normEmail = (v: unknown): string | null => {
   const e = typeof v === 'string' ? v.trim().toLowerCase() : '';
   return e.length <= 254 && /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(e) ? e : null;
 };
-const COMMON = new Set(['password', 'password1', 'password123', '1234567890', '12345678910', 'qwertyuiop', 'qwerty123456', 'iloveyou123', 'letmein1234',
-  'welcome1234', 'admin12345', 'abc1234567', '0123456789', 'passw0rd123', 'monkey12345', 'football123', 'changeme123', 'password1234', 'qazwsxedc123']);
-export function passwordProblem(pw: unknown, email?: string): string | null {
-  if (typeof pw !== 'string') return 'weak_password';
-  if (pw.length < 10 || pw.length > 128) return 'weak_password';
-  const l = pw.toLowerCase();
-  if (COMMON.has(l) || /^(.)\1+$/.test(pw) || /^\d+$/.test(pw)) return 'weak_password';
-  const local = email?.split('@')[0] ?? '';
-  if (local.length >= 4 && l.includes(local)) return 'weak_password';
-  return null;
+// Any password is accepted by product choice. The cap only stops oversized requests.
+export function passwordProblem(pw: unknown): string | null {
+  return typeof pw === 'string' && pw.length >= 1 && pw.length <= 4096 ? null : 'weak_password';
 }
 // Have I Been Pwned range API (k-anonymity: only the first 5 hash characters leave the server). Fails open.
 export async function isPwned(pw: string): Promise<boolean> {
