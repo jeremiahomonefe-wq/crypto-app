@@ -56,13 +56,19 @@
       ]
     }
   ],
-
-
-
+  
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": "vite",
   "rewrites": [
+    {
+      "source": "/api/admin/(.*)",
+      "destination": "/api/admin?__path=admin/$1"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index?__path=$1"
+    },
     {
       "source": "/admin",
       "destination": "/admin.html"
