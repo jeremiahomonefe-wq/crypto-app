@@ -10,6 +10,12 @@ import { processBreetEvent } from '../breet-sell.js';
 import { processAnchorEvent } from '../webhooks/anchor.js';
 import { notifyUser } from '../notify.js';
 import { cleanText } from '../validate.js';
+import { isOwner } from './owners.js';
+import { vaultPassword } from '../supa-auth.js';
+import { normEmail } from '../security.js';
+import { encryptAtRest, decryptAtRest } from '../atrest.js';
+import { newSecret, verifyTotp } from '../totp.js';
+import { allow } from '../ratelimit.js';
 
 export const admin = new Hono<AppEnv>();
 const view = adminGuard('viewer'), edit = adminGuard('admin');
@@ -203,4 +209,29 @@ admin.post('/support/close', edit, async (c) => {
   await audit(c, 'support.close', id);
   await db().from('support_tickets').update({ status: 'closed', updated_at: new Date().toISOString() }).eq('id', id);
   return c.json({ ok: true });
+});
+
+// Owners only, and they must re-enter a fresh authenticator code. New emails only, so no existing account is taken over.
+admin.post('/admins/add', edit, async (c) => {
+  const uid = c.get('uid');
+  if (!(await isOwner(uid))) return c.json({ error: 'not_owner' }, 403);
+  if (!(await allow(`addadmin:${uid}`, 900, 5))) return c.json({ error: 'slow_down' }, 429);
+  const { email: raw, password, role, code } = c.get('in') ?? {};
+  const email = normEmail(raw);
+  if (!email || typeof password !== 'string' || !password || password.length > 4096 || !['admin', 'viewer'].includes(role) || typeof code !== 'string') return c.json({ error: 'bad_input' }, 400);
+
+  const sb = db();
+  const { data: me } = await sb.from('admin_users').select('totp_secret_cipher,totp_last_step').eq('user_id', uid).single();
+  const step = me ? verifyTotp(await decryptAtRest(me.totp_secret_cipher, 'totp'), code, Number(me.totp_last_step)) : null;
+  if (step === null) return c.json({ error: 'bad_code' }, 403);
+  const { data: won } = await sb.from('admin_users').update({ totp_last_step: step }).eq('user_id', uid).lt('totp_last_step', step).select('user_id');
+  if (!won?.length) return c.json({ error: 'bad_code' }, 403);
+
+  await audit(c, 'admin.create', email, { role });
+  const made = await sb.auth.admin.createUser({ email, password: vaultPassword(password), email_confirm: true });
+  if (!made.data.user) return c.json({ error: 'email_exists' }, 409);
+  const secret = newSecret();
+  const { error } = await sb.from('admin_users').insert({ user_id: made.data.user.id, role, totp_secret_cipher: await encryptAtRest(secret, 'totp'), totp_last_step: 0 });
+  if (error) { await sb.auth.admin.deleteUser(made.data.user.id); return c.json({ error: 'server_error' }, 500); }
+  return c.json({ ok: true, secret });
 });

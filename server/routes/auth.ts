@@ -7,6 +7,7 @@ import { startSession, endSession, revokeUserSessions, currentRaw } from '../ses
 import { allow, emailKey, ipKey, reset } from '../ratelimit.js';
 import { clientIp, normEmail, passwordProblem } from '../security.js';
 import { notifyUser } from '../notify.js';
+import { mailOn, sendMail } from '../mail.js';
 import { maskIp, parseUa } from '../device.js';
 
 export const auth = new Hono<AppEnv>();
@@ -22,7 +23,12 @@ auth.post('/signup', async (c) => {
   if (!(await allow(ipKey(c, 'signup'), 3600, 30)) || !(await allow(await emailKey('signup', email), 3600, 10))) return c.json({ error: 'slow_down' }, 429);
   const bad = passwordProblem(password);
   if (bad) return c.json({ error: bad }, 422);
-  await authClient().auth.signUp({ email, password: vaultPassword(password as string), options: { emailRedirectTo: `${APP()}/auth/confirm`, data: refCode ? { ref: refCode } : undefined } });
+  const meta = refCode ? { ref: refCode } : undefined;
+  if (mailOn()) {
+    const { data, error } = await db().auth.admin.generateLink({ type: 'signup', email, password: vaultPassword(password as string), options: { data: meta } });
+    if (error) console.error('signup link failed', error.status);
+    else await sendMail(email, 'Confirm your email', 'Tap the button to finish creating your account.', { label: 'Confirm email', url: `${APP()}/auth/confirm?token_hash=${data.properties.hashed_token}` });
+  } else await authClient().auth.signUp({ email, password: vaultPassword(password as string), options: { emailRedirectTo: `${APP()}/auth/confirm`, data: meta } });
   return c.json({ ok: true });                                  // identical whether or not the email already exists
 });
 
@@ -50,7 +56,10 @@ auth.post('/me', requireAuth, (c) => c.json({ userId: c.get('uid') }));
 auth.post('/reset/request', async (c) => {
   const email = normEmail(c.get('in')?.email);
   if (email && (await allow(ipKey(c, 'reset'), 3600, 5)) && (await allow(await emailKey('reset', email), 3600, 3))) {
-    await authClient().auth.resetPasswordForEmail(email, { redirectTo: `${APP()}/auth/reset` });
+    if (mailOn()) {
+      const { data, error } = await db().auth.admin.generateLink({ type: 'recovery', email });
+      if (!error) await sendMail(email, 'Reset your password', 'Tap the button to choose a new password. The link works once.', { label: 'Reset password', url: `${APP()}/auth/reset?token_hash=${data.properties.hashed_token}` });
+    } else await authClient().auth.resetPasswordForEmail(email, { redirectTo: `${APP()}/auth/reset` });
   }
   return c.json({ ok: true });
 });

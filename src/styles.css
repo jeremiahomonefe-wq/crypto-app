@@ -223,3 +223,26 @@ textarea.input { height: 120px; padding-top: 14px; resize: vertical; font-size: 
 .two-btn > * { min-width: 0; } .two-btn .btn { font-size: 15px; padding: 0 8px; gap: 8px; white-space: nowrap; }
 input[type=date].input { min-width: 0; max-width: 100%; padding: 0 10px; font-size: 15px !important; }
 .fab { width: 48px; height: 48px; } .wallet-page { max-width: 760px; }
+
+/* ---------- refined theme: smaller, calmer, deeper (delete this block to revert) ---------- */
+:root { --bg: #fbfbfd; --ink: #14141c; --mut: #7c7c8c; --line: #e9e9ef; --tile: #f0f0f5; --tile2: #f6f6f9; --brand: #2b2e83; --brand-soft: #ededf8; }
+[data-theme="dark"] { --bg: #0b0b10; --brand: #6d72d9; --brand-soft: #1d1e3d; }
+@media (prefers-color-scheme: dark) { [data-theme="system"] { --bg: #0b0b10; --brand: #6d72d9; --brand-soft: #1d1e3d; } }
+body { font-size: 14px; letter-spacing: -.005em; }
+.auth h1 { font-size: 26px; letter-spacing: -.6px; font-weight: 700; } .page-h { font-size: 22px; font-weight: 700; } .head h1 { font-size: 19px; }
+.lead { font-size: 14px; } .field label { font-size: 12.5px; }
+.input { height: 48px; border-radius: 12px; border-width: 1px; font-size: 16px; font-weight: 500; } .input.big { height: 62px; font-size: 27px; font-weight: 700; }
+textarea.input { height: 108px; font-size: 16px; }
+.btn { height: 48px; border-radius: 12px; font-size: 15px; font-weight: 600; box-shadow: 0 4px 14px rgba(20,20,60,.16); } .btn.soft, .btn.ghost, .btn.outline, .btn.tint { box-shadow: none; }
+.bal { font-size: 40px; font-weight: 700; letter-spacing: -1px; } .bal.long { font-size: 32px; } .bal small { font-size: 21px; } .delta { font-size: 14px; }
+.actions { gap: 12px; margin: 22px 0 24px; } .action { font-size: 13px; gap: 8px; } .action .tile, .actions.six .action .tile { height: 60px; border-radius: 16px; }
+.action.primary .tile { box-shadow: 0 6px 16px rgba(30,32,100,.22); }
+.sec-h { font-size: 16px; } .item { padding: 11px 0; } .item .ic { width: 42px; height: 42px; } .item .t, .item .r b { font-size: 15px; font-weight: 600; } .item .s { font-size: 13px; }
+.card, .wcard, .grp, .statc, .article, .banner, .setup, .invite { border-radius: 16px; } .wcard .amt, .hero .a { font-size: 31px; font-weight: 700; }
+.banner .bt b, .setup b, .invite b { font-size: 15px; } .banner .bt > span, .setup span.sub, .invite span.sub { font-size: 13px; }
+.kv { font-size: 14px; } .note { font-size: 13px; border-radius: 12px; } .big-num { font-size: 24px; }
+.avatar { width: 50px; height: 50px; } .round-btn { width: 46px; height: 46px; } .mini-btn { width: 36px; height: 36px; } .back { width: 38px; height: 38px; }
+.pill button { height: 52px; font-size: 11px; } .circle { width: 64px; height: 64px; }
+.key { height: 56px; border-radius: 14px; font-size: 23px; } .status h2 { font-size: 20px; } .status .big { width: 74px; height: 74px; }
+@media (min-width: 768px) { .action .tile, .actions.six .action .tile { height: 68px; } .bal { font-size: 46px; } }
+@media (min-width: 1024px) { .bal { font-size: 48px; } .page-h { font-size: 24px; } .sn { font-size: 14px; padding: 10px 12px; } .home-side, .md-pane { border-radius: 18px; } }

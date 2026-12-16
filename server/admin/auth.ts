@@ -8,6 +8,7 @@ import { normEmail } from '../security.js';
 import { decryptAtRest } from '../atrest.js';
 import { verifyTotp } from '../totp.js';
 import { adminGuard, audit } from './guard.js';
+import { isOwner } from './owners.js';
 
 export const adminAuth = new Hono<AppEnv>();
 const GENERIC = { error: 'invalid_credentials' };
@@ -37,4 +38,4 @@ adminAuth.post('/login', async (c) => {
   return c.json({ ok: true });
 });
 adminAuth.post('/logout', async (c) => { await endSession(c, 'admin'); return c.json({ ok: true }); });
-adminAuth.post('/me', adminGuard(), (c) => c.json({ userId: c.get('uid'), role: c.get('adminRole') }));
+adminAuth.post('/me', adminGuard(), async (c) => c.json({ userId: c.get('uid'), role: c.get('adminRole'), owner: await isOwner(c.get('uid')) }));

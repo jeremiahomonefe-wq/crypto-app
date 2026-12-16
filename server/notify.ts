@@ -1,10 +1,17 @@
 import { db } from './db.js';
+import { mailOn, sendMail } from './mail.js';
 import { ngn, usd } from './fmt.js';
 
 export type NKind = 'txn' | 'security' | 'support' | 'price_alert' | 'reward';
 // Fire-and-forget: a failed notification must never break the action that caused it.
 export async function notifyUser(userId: string, kind: NKind, data: Record<string, unknown>) {
   try { await db().from('notifications').insert({ user_id: userId, kind, data }); } catch { /* ignore */ }
+  if (kind !== 'security' || !mailOn()) return;
+  try {
+    const email = (await db().auth.admin.getUserById(userId)).data.user?.email;
+    const n = formatNotification({ id: 0, kind, data, created_at: new Date().toISOString(), read_at: null });
+    if (email) await sendMail(email, n.title, n.body);
+  } catch { /* ignore */ }
 }
 
 export type NRow = { id: number; kind: string; data: any; created_at: string; read_at: string | null };

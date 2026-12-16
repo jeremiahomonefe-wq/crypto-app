@@ -11,7 +11,7 @@ export async function selfieBvn(bvn: string, selfieB64: string) {
     signal: AbortSignal.timeout(20_000),
   });
   // 402 = your Dojah wallet is out of balance (an ops problem, not the user's): fund it. 429 = back off.
-  if (!res.ok) return { ok: false as const, status: res.status };
+  if (!res.ok) { console.error('dojah failed', res.status); return { ok: false as const, status: res.status }; }
   const j: any = await res.json();
   const e = j.entity ?? {};
   const sv = e.selfie_verification ?? {};

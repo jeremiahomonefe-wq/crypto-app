@@ -34,7 +34,7 @@ pin.post('/set', async (c) => {
   }
   await sb.from('user_security').upsert({
     user_id: uid, pin_hash: await hashPin(uid, next), pin_attempts: 0,
-    pin_locked_until: null, pin_updated_at: s?.pin_hash ? new Date().toISOString() : null,
+    pin_locked_until: null, pin_updated_at: s?.pin_hash ? new Date().toISOString() : null,   // wait applies to changes only
   });
   await notifyUser(uid, 'security', { event: s?.pin_hash ? 'pin_changed' : 'pin_set' });
   return c.json({ ok: true });

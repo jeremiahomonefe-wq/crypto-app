@@ -8,7 +8,7 @@ const post = (p: string, d?: unknown) => api.call(`${A}${p}`, d);
 const ERR: Record<string, string> = {
   provider_says_completed: 'The provider says this already completed. Settle it as completed, never as failed.', provider_says_failed: 'The provider says this failed. Settle it as failed.',
   provider_pending: 'The provider still shows it pending. Wait for it to resolve.', needs_acknowledgement: 'The provider could not be checked. Tick the box to confirm you verified it manually.',
-  already_final: 'Already settled.', read_only: 'Your role is read-only.', needs_confirm: 'That is a big change. Tick confirm to proceed.', bad_input: 'Check the fields and try again.', slow_down: 'Too many attempts. Wait a few minutes.', invalid_credentials: 'Incorrect email, password or code.',
+  already_final: 'Already settled.', read_only: 'Your role is read-only.', needs_confirm: 'That is a big change. Tick confirm to proceed.', bad_input: 'Check the fields and try again.', slow_down: 'Too many attempts. Wait a few minutes.', invalid_credentials: 'Incorrect email, password or code.', not_owner: 'Only an owner can add admins.', bad_code: 'That code is wrong or already used. Wait for the next one.', email_exists: 'Could not create it. That email may already have an account.',
 };
 const err = (c?: string) => ERR[c ?? ''] ?? 'Something went wrong.';
 const chip = (s: string) => <span className={`pill2 ${s === 'completed' ? 'ok' : s === 'failed' ? 'bad' : 'warn'}`}>{s}</span>;
@@ -145,18 +145,32 @@ function Thread({ id, canEdit, onClose }: { id: string; canEdit: boolean; onClos
       <Btn busy={busy} disabled={!text.trim()} onClick={() => act('/support/reply', { id, message: text })}>Send reply</Btn><Btn variant="ghost" onClick={() => act('/support/close', { id })}>Close conversation</Btn></>)}</>)}</Modal>);
 }
 
-const NAV = [['overview', 'Overview', SquaresFour], ['review', 'Review queue', ListMagnifyingGlass], ['alerts', 'Alerts', BellRinging], ['money', 'Rates & balances', Coins], ['support', 'Support', Headset], ['users', 'Customers', UsersThree], ['audit', 'Audit log', ClockCounterClockwise]] as const;
+function Team() {
+  const blank = { email: '', password: '', role: 'viewer', code: '' };
+  const [f, setF] = useState(blank); const [busy, setBusy] = useState(false); const [e, setE] = useState(''); const [made, setMade] = useState<{ email: string; secret: string } | null>(null);
+  const go = async () => { setBusy(true); setE(''); setMade(null); const r = await post('/admins/add', f); setBusy(false); if (!ok(r)) return setE(err(r.data?.error)); setMade({ email: f.email, secret: r.data.secret }); setF(blank); };
+  return (<><h1>Team</h1><p className="subtle">Add another admin. Every addition is written to the audit log.</p>
+    <div className="panel" style={{ maxWidth: 460 }}>
+      {made && <Note kind="info">Created {made.email}. Authenticator setup key, shown once: <b className="mono">{made.secret}</b></Note>}
+      <Field label="New email"><input className="input" type="email" autoComplete="off" value={f.email} onChange={(x) => setF({ ...f, email: x.target.value.trim() })} /></Field>
+      <Field label="Temporary password"><PasswordInput autoComplete="new-password" value={f.password} onChange={(x) => setF({ ...f, password: x.target.value })} /></Field>
+      <div className="seg">{['viewer', 'admin'].map((r) => <button key={r} className={f.role === r ? 'on' : ''} onClick={() => setF({ ...f, role: r })}>{r === 'admin' ? 'Admin (can change)' : 'Viewer (read only)'}</button>)}</div>
+      <Field label="Your authenticator code"><input className="input" inputMode="numeric" maxLength={6} value={f.code} onChange={(x) => setF({ ...f, code: x.target.value.replace(/\D/g, '') })} /></Field>
+      {e && <Note kind="bad">{e}</Note>}<Btn busy={busy} disabled={!f.email || !f.password || f.code.length !== 6} onClick={go}>Add admin</Btn></div></>);
+}
+
+const NAV = [['overview', 'Overview', SquaresFour], ['review', 'Review queue', ListMagnifyingGlass], ['alerts', 'Alerts', BellRinging], ['money', 'Rates & balances', Coins], ['support', 'Support', Headset], ['users', 'Customers', UsersThree], ['audit', 'Audit log', ClockCounterClockwise], ['team', 'Team', UsersThree]] as const;
 export default function AdminApp() {
-  const [me, setMe] = useState<null | false | { role: 'admin' | 'viewer' }>(DEMO ? { role: 'admin' } : null); const [tab, setTab] = useState<(typeof NAV)[number][0]>('overview'); const [badge, setBadge] = useState(0);
-  const check = useCallback(() => { post('/auth/me').then((r) => setMe(ok(r) ? { role: r.data.role } : false), () => setMe(false)); }, []);
+  const [me, setMe] = useState<null | false | { role: 'admin' | 'viewer'; owner?: boolean }>(DEMO ? { role: 'admin' } : null); const [tab, setTab] = useState<(typeof NAV)[number][0]>('overview'); const [badge, setBadge] = useState(0);
+  const check = useCallback(() => { post('/auth/me').then((r) => setMe(ok(r) ? { role: r.data.role, owner: r.data.owner } : false), () => setMe(false)); }, []);
   useEffect(() => { if (!DEMO) check(); }, [check]);
   useEffect(() => { if (me) post('/overview').then((r) => ok(r) && setBadge(r.data.withdrawals_review + r.data.buys_review + r.data.alerts_open)); }, [me, tab]);
   if (me === null) return <div style={{ display: 'grid', placeItems: 'center', height: '100dvh' }}><CircleNotch size={36} className="spin mut" /></div>;
   if (me === false) return <Login onIn={check} />;
   const canEdit = me.role === 'admin';
   return (<div className="adm"><aside className="side"><div className="brand"><span><ShieldCheck size={20} weight="fill" /></span>Admin</div>
-    {NAV.map(([k, label, I]) => <button key={k} className={`nv ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}><I size={22} weight={tab === k ? 'fill' : 'bold'} />{label}{k === 'review' && badge > 0 && <span className="badge">{badge}</span>}</button>)}
+    {NAV.filter(([k]) => k !== 'team' || me.owner).map(([k, label, I]) => <button key={k} className={`nv ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}><I size={22} weight={tab === k ? 'fill' : 'bold'} />{label}{k === 'review' && badge > 0 && <span className="badge">{badge}</span>}</button>)}
     <div className="sp-grow" style={{ flex: 1 }} /><div className="mut role" style={{ padding: '0 12px 8px', fontSize: 13 }}>Role: <b>{me.role}</b></div>
     <button className="nv" onClick={async () => { await post('/auth/logout'); setMe(false); }}><SignOut size={22} weight="bold" />Sign out</button></aside>
-    <main className="main">{tab === 'overview' && <Overview />}{tab === 'review' && <Review canEdit={canEdit} />}{tab === 'alerts' && <Alerts canEdit={canEdit} />}{tab === 'money' && <Money canEdit={canEdit} />}{tab === 'support' && <SupportInbox canEdit={canEdit} />}{tab === 'users' && <Users canEdit={canEdit} />}{tab === 'audit' && <Audit />}</main></div>);
+    <main className="main">{tab === 'overview' && <Overview />}{tab === 'review' && <Review canEdit={canEdit} />}{tab === 'alerts' && <Alerts canEdit={canEdit} />}{tab === 'money' && <Money canEdit={canEdit} />}{tab === 'support' && <SupportInbox canEdit={canEdit} />}{tab === 'users' && <Users canEdit={canEdit} />}{tab === 'audit' && <Audit />}{tab === 'team' && me.owner && <Team />}</main></div>);
 }
