@@ -89,5 +89,9 @@ kyc.post('/verify', async (c) => {
 // Retry endpoint for users whose Anchor provisioning failed after verification.
 kyc.post('/provision', async (c) => {
   try { await provisionAnchor(c.get('uid'), await userEmail(c.get('uid'))); return c.json({ provisioned: true }); }
-  catch { return c.json({ provisioned: false }, 502); }
+  catch (e) {
+    const err = e as Error & { status?: number };
+    console.error('provision failed', err.message, err.status ?? '', process.env.ANCHOR_API_KEY ? 'key set' : 'ANCHOR_API_KEY missing');
+    return c.json({ provisioned: false }, 502);
+  }
 });
