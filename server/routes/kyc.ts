@@ -92,6 +92,8 @@ kyc.post('/provision', async (c) => {
   catch (e) {
     const err = e as Error & { status?: number };
     console.error('provision failed', err.message, err.status ?? '', process.env.ANCHOR_API_KEY ? 'key set' : 'ANCHOR_API_KEY missing');
-    return c.json({ provisioned: false }, 502);
+    // A short code only: our own error names and Anchor's HTTP status, never customer data.
+    const reason = !process.env.ANCHOR_API_KEY ? 'ANCHOR_API_KEY missing' : /^[a-z_]+$/.test(err.message) ? `${err.message} ${err.status ?? ''}`.trim() : err.message.startsWith('Missing env ') ? err.message : 'internal';
+    return c.json({ provisioned: false, reason }, 502);
   }
 });
