@@ -17,7 +17,12 @@ async function anchor(path: string, init: { method?: string; body?: unknown } = 
       signal: AbortSignal.timeout(20_000),
     });
   } catch { throw new AnchorError(0, 'anchor_unreachable'); }       // status 0 = outcome unknown
-  if (!res.ok) throw new AnchorError(res.status);
+  if (!res.ok) {
+    // Log Anchor's own reason, with long numbers (BVN, account numbers) and emails masked.
+    const why = (await res.text().catch(() => '')).replace(/\d{6,}/g, '***').replace(/[^\s"']+@[^\s"']+/g, '***').slice(0, 300);
+    console.error('anchor failed', path.split('/').slice(0, 4).join('/'), res.status, why);
+    throw new AnchorError(res.status);
+  }
   return (await res.json().catch(() => ({}))) as any;
 }
 const one = (j: any) => (Array.isArray(j.data) ? j.data[0] : j.data);
