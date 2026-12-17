@@ -1,6 +1,7 @@
 // Each verified user gets their own Anchor deposit account. Every step is saved, so "Check again" resumes where it stopped.
 import { db } from './db.js';
 import { decryptAtRest } from './atrest.js';
+import { ngPhone } from './validate.js';
 import * as anchor from './providers/anchor.js';
 
 export async function provisionAnchor(uid: string, email?: string) {
@@ -20,11 +21,13 @@ export async function provisionAnchor(uid: string, email?: string) {
     const kd = JSON.parse(await decryptAtRest(p.kyc_data_cipher, 'kyc'));
     const bvn = await decryptAtRest(p.bvn_cipher, 'bvn');
     if (!kd.address) throw new Error('address_required');
-    if (!kd.phone || !kd.dob || !kd.gender) throw new Error('bvn_details_incomplete');
+    const phone = ngPhone(kd.phone);
+    if (!phone) throw new Error('phone_required');
+    if (!kd.dob || !kd.gender) throw new Error('bvn_details_incomplete');
     let customerId: string | null = p.anchor_customer_id;
     if (!customerId) {
       customerId = await anchor.createCustomer({ firstName: kd.firstName, lastName: kd.lastName, middleName: kd.middleName || undefined,
-        email, phone: kd.phone, dob: kd.dob, gender: kd.gender, bvn, address: kd.address });
+        email, phone, dob: kd.dob, gender: kd.gender, bvn, address: kd.address });
       await save({ anchor_customer_id: customerId });
     }
     // Refused if already verified or still in progress; creating the account below is the real test.

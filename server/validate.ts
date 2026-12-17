@@ -66,3 +66,9 @@ export const cleanText = (v: unknown, min: number, max: number): string | null =
 };
 const RESERVED = new Set(['admin', 'administrator', 'support', 'help', 'wallet', 'breet', 'anchor', 'dojah', 'root', 'system', 'official', 'staff', 'security', 'moderator', 'team', 'service']);
 export const usernameOk = (u: unknown): u is string => typeof u === 'string' && /^[a-z0-9_]{3,20}$/.test(u) && !RESERVED.has(u);
+
+// Anchor wants an 11 digit Nigerian number such as 08012345678.
+export function ngPhone(v: unknown): string | null {
+  const d = String(v ?? '').replace(/[\s()-]/g, '').replace(/^\+?234/, '0');
+  return /^0[789]\d{9}$/.test(d) ? d : null;
+}
