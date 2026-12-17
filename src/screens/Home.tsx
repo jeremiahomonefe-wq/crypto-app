@@ -45,11 +45,13 @@ export default function Home({ open, refreshKey }: { open: Open; refreshKey: num
             <Ring percent={setup.percent} />
           </button>)}
 
+        <div className="hero-blue">
         <div className="bal-label">Naira balance <button onClick={toggle} aria-label={hidden ? 'Show balance' : 'Hide balance'}>{hidden ? <EyeSlash size={18} /> : <Eye size={18} />}</button></div>
         {bal === null ? <Skeleton h={58} w="62%" /> : <div className={`bal ${whole.length > 10 ? 'long' : ''}`}>{hidden ? '₦ ••••••' : <>{whole}<small>.{kobo}</small></>}</div>}
         {bal !== null && (today === 0
           ? <div className="delta mut" style={{ fontSize: 16, fontWeight: 500 }}>No activity today</div>
           : <div className={`delta ${today > 0 ? 'pos' : 'neg'}`}><svg width="16" height="14" viewBox="0 0 16 14" aria-hidden><path d={today > 0 ? 'M8 1l7 12H1z' : 'M8 13L1 1h14z'} fill="currentColor" /></svg>{hidden ? '••••' : fmtSigned(today).replace('+', '')} <span className="mut" style={{ fontWeight: 500, fontSize: 15 }}>today</span></div>)}
+        </div>
 
         <div className="actions six">{tiles.map(([label, I, fn, primary]) => (
           <button key={label} className={`action ${primary ? 'primary' : ''}`} onClick={fn}><span className="tile"><I size={28} weight="bold" /></span>{label}</button>))}</div>
