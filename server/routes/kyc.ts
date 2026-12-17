@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { db } from '../db.js';
 import { requireAuth } from '../auth.js';
 import { unsealField, type AppEnv } from '../session.js';
-import { encryptAtRest, hmacHex } from '../atrest.js';
+import { encryptAtRest, decryptAtRest, hmacHex } from '../atrest.js';
 import { selfieBvn } from '../providers/dojah.js';
 import { provisionAnchor } from '../provision.js';
 import { parseAddress, toIsoDate, toGender } from '../validate.js';
@@ -88,6 +88,17 @@ kyc.post('/verify', async (c) => {
 
 // Retry endpoint for users whose Anchor provisioning failed after verification.
 kyc.post('/provision', async (c) => {
+  // An address can be added here when verification was saved without one.
+  const input = c.get('in');
+  if (input?.address) {
+    const address = parseAddress(input.address);
+    if (!address) return c.json({ provisioned: false, reason: 'bad_address' }, 400);
+    const { data: p } = await db().from('profiles').select('kyc_status,kyc_data_cipher').eq('id', c.get('uid')).single();
+    if (p?.kyc_status !== 'verified' || !p.kyc_data_cipher) return c.json({ provisioned: false, reason: 'not_verified' }, 409);
+    const kd = JSON.parse(await decryptAtRest(p.kyc_data_cipher, 'kyc'));
+    const { error } = await db().from('profiles').update({ kyc_data_cipher: await encryptAtRest(JSON.stringify({ ...kd, address }), 'kyc') }).eq('id', c.get('uid'));
+    if (error) return c.json({ provisioned: false, reason: 'store_failed' }, 500);
+  }
   try { await provisionAnchor(c.get('uid'), await userEmail(c.get('uid'))); return c.json({ provisioned: true }); }
   catch (e) {
     const err = e as Error & { status?: number };
