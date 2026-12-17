@@ -31,8 +31,12 @@ export async function provisionAnchor(uid: string, email?: string) {
       await save({ anchor_customer_id: customerId });
     }
     // Refused if already verified or still in progress; creating the account below is the real test.
-    await anchor.verifyCustomer(customerId, { bvn, dob: kd.dob, gender: kd.gender }).catch(() => undefined);
-    accountId = await anchor.createDepositAccount(customerId);
+    let refused = '';
+    await anchor.verifyCustomer(customerId, { bvn, dob: kd.dob, gender: kd.gender }).catch((e: anchor.AnchorError) => { refused = e.detail ?? ''; });
+    accountId = await anchor.createDepositAccount(customerId).catch((e: anchor.AnchorError) => {
+      if (refused) e.detail = `${e.detail ?? ''} | identity check: ${refused}`;
+      throw e;
+    });
     await save({ anchor_deposit_account_id: accountId });
   }
   const n = await anchor.getAccountNumber(accountId);
