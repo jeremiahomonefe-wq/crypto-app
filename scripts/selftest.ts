@@ -121,21 +121,21 @@ assert.equal(mapTransferStatus('COMPLETED'), 'completed'); assert.equal(mapTrans
 assert.equal(mapTransferStatus('REVERSED'), 'failed'); assert.equal(mapTransferStatus('PENDING'), 'pending'); assert.equal(mapTransferStatus(undefined), 'pending');
 console.log('ok  payout validation, name matching, status mapping');
 
-// 11. Collections (payin.received -> verified against Anchor's PayIn) + webhook signature + transfer reference
-const payinEvent = { data: { id: '1729-anc_py_et', type: 'payin.received', relationships: { payIn: { data: { id: '1733-anc_py', type: 'PayIn' } } } } };
+// 11. Collections (inbound transfer verified with Anchor) + webhook signature + transfer reference
+const payinEvent = { data: { id: '1729-anc_py_et', type: 'nip.inbound.completed', relationships: { transfer: { data: { id: '1733-anc_py', type: 'InboundNIPTransfer' } } } } };
 assert.equal(payinIdFromEvent(payinEvent), '1733-anc_py');
-assert.equal(payinIdFromEvent({ id: 'x', type: 'payin.received', relationships: { payIn: { data: { id: 'p9' } } } }), 'p9', 'flat (no data wrapper) form');
-assert.equal(payinIdFromEvent({ data: { type: 'payin.received', relationships: {} } }), null);
+assert.equal(payinIdFromEvent({ id: 'x', type: 'nip.inbound.completed', relationships: { transfer: { data: { id: 'p9' } } } }), 'p9', 'flat (no data wrapper) form');
+assert.equal(payinIdFromEvent({ data: { type: 'nip.inbound.completed', relationships: {} } }), null);
 const payinApi = (over: any = {}) => ({ data: { id: '1733-anc_py', type: 'PayIn', attributes: { amount: 300000, currency: 'NGN', status: 'COMPLETED', sessionId: 's1', ...over.attributes },
-  relationships: { reservedAccount: { data: { id: '17629-anc_ra', type: 'ReservedAccount' } }, ...over.relationships } } });
+  relationships: { account: { data: { id: '17629-anc_ra', type: 'DepositAccount' } }, ...over.relationships } } });
 const okP = parsePayin(payinApi())!;
-assert.deepEqual({ a: okP.amountKobo, s: okP.status, r: okP.reservedAccountId }, { a: 300000, s: 'COMPLETED', r: '17629-anc_ra' });
+assert.deepEqual({ a: okP.amountKobo, s: okP.status, r: okP.accountId }, { a: 300000, s: 'COMPLETED', r: '17629-anc_ra' });
 checkPayin(okP);
 assert.throws(() => checkPayin(parsePayin(payinApi({ attributes: { status: 'PENDING' } }))), /payin_not_completed/);
 assert.throws(() => checkPayin(parsePayin(payinApi({ attributes: { currency: 'USD' } }))), /unsupported_currency/);
 assert.throws(() => checkPayin(parsePayin(payinApi({ attributes: { amount: 10.5 } }))), /bad_amount/);
 assert.throws(() => checkPayin(parsePayin(payinApi({ attributes: { amount: -1 } }))), /bad_amount/);
-assert.throws(() => checkPayin(parsePayin(payinApi({ relationships: { reservedAccount: undefined } }))), /no_reserved_account/);
+assert.throws(() => checkPayin(parsePayin(payinApi({ relationships: { account: undefined } }))), /no_account/);
 assert.throws(() => checkPayin(null), /payin_not_found/);
 assert.equal(parsePayin({ data: { attributes: {} } }), null);
 const ce = creditEntries({ amountKobo: 300000, userAcc: 'u', anchorAcc: 'a' });

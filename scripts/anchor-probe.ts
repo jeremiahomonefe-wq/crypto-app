@@ -19,5 +19,5 @@ await call('RESERVED ACCOUNT (single request). 403/404 = payment program not ena
     fullName: { firstName: 'Probe', lastName: 'Tester' }, email: 'probe@example.com', bvn: '22222222226' } } } } });
 console.log('\nNext: simulate a transfer into that reserved account in the sandbox dashboard, then check:');
 console.log("  select payload from webhook_events where provider='anchor' order by id desc limit 5;");
-console.log('Expect type "payin.received" with relationships.payIn.data.id; then GET /pay/payin/<id> should show status COMPLETED.');
+console.log("Expect nip.inbound.completed with relationships.transfer.data.id; the inbound transfer should show status COMPLETED.");
 export {};

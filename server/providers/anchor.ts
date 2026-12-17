@@ -55,35 +55,42 @@ export async function createDepositAccount(customerId: string): Promise<string> 
   return one(j).id;
 }
 
-// Option A: Reserved Accounts = one permanent account number per user. Payments settle into the
-// payout/settlement account configured on your Anchor dashboard (set it to your Master Account).
-// Single-request form: Anchor creates the customer from BVN + name + email. Docs: POST /pay/reserved-account.
-// Requires Anchor's payment program to be enabled for your organisation (confirm for sandbox too).
-export async function createReservedAccount(i: { provider: string; firstName: string; lastName: string; email: string; bvn: string }) {
-  const j = await anchor('/pay/reserved-account', { method: 'POST', body: { data: {
-    type: 'ReservedAccount',
-    attributes: { provider: i.provider, customer: { individualCustomer: {
-      fullName: { firstName: i.firstName, lastName: i.lastName }, email: i.email, bvn: i.bvn,
-    } } },
+// Upgrade to the KYC tier a deposit account needs. Docs: Individual Customer KYC.
+export async function verifyCustomer(customerId: string, i: { bvn: string; dob: string; gender: string }) {
+  await anchor(`/api/v1/customers/${encodeURIComponent(customerId)}/verification/individual`, { method: 'POST', body: { data: {
+    type: 'Verification', attributes: { level: 'TIER_2', level2: { bvn: i.bvn, dateOfBirth: i.dob, gender: i.gender } },
   } } });
-  const d = one(j); const a = d.attributes ?? {};
-  return { id: String(d.id), accountNumber: String(a.accountNumber ?? ''), bankName: String(a.bank?.name ?? '') };
 }
 
-// The documented way to confirm a collection: fetch the PayIn from Anchor (never trust the webhook body).
-export type Payin = { id: string; amountKobo: number; status: string; currency: string; reservedAccountId?: string; sessionId?: string };
+// The bank account number attached to a deposit account. Docs: Account Numbers.
+export async function getAccountNumber(accountId: string): Promise<{ accountNumber: string; bankName: string } | null> {
+  const j = await anchor(`/api/v1/account-numbers?AccountId=${encodeURIComponent(accountId)}`);
+  const list: any[] = j.data ?? [];
+  const a = (list.find((x) => x.attributes?.isDefault) ?? list[0])?.attributes;
+  return a?.accountNumber ? { accountNumber: String(a.accountNumber), bankName: String(a.bank?.name ?? '') } : null;
+}
+
+// Money received by a deposit account. Always fetched from Anchor, never trusted from the webhook body.
+export type Payin = { id: string; amountKobo: number; status: string; currency: string; accountId?: string; sessionId?: string };
 export function parsePayin(j: any): Payin | null {
   const d = j?.data ?? j;
   const a = d?.attributes ?? {};
   const amount = typeof a.amount === 'string' ? Number(a.amount) : a.amount;
   if (typeof d?.id !== 'string' || typeof amount !== 'number') return null;
-  return {
-    id: d.id, amountKobo: amount, status: String(a.status ?? ''), currency: String(a.currency ?? ''),
-    reservedAccountId: d.relationships?.reservedAccount?.data?.id, sessionId: a.sessionId,
-  };
+  return { id: d.id, amountKobo: amount, status: String(a.status ?? ''), currency: String(a.currency ?? ''),
+    accountId: d.relationships?.account?.data?.id, sessionId: a.sessionId };
 }
 export async function getPayin(id: string): Promise<Payin | null> {
-  return parsePayin(await anchor(`/pay/payin/${encodeURIComponent(id)}`));
+  return parsePayin(await anchor(`/api/v1/inbound-transfers/${encodeURIComponent(id)}`));
+}
+
+// Free internal transfer between two accounts in your Anchor organisation.
+export async function createBookTransfer(i: { amountKobo: number; reference: string; fromId: string; toId: string }) {
+  const j = await anchor('/api/v1/transfers', { method: 'POST', body: { data: {
+    type: 'BookTransfer', attributes: { amount: i.amountKobo, currency: 'NGN', reason: 'Deposit sweep', reference: i.reference },
+    relationships: { account: { data: { id: i.fromId, type: 'DepositAccount' } }, destinationAccount: { data: { id: i.toId, type: 'DepositAccount' } } },
+  } } });
+  return { state: mapTransferStatus(one(j).attributes?.status) };
 }
 
 export async function listBanks(): Promise<{ code: string; name: string }[]> {

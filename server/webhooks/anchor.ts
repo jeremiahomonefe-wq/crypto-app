@@ -25,7 +25,7 @@ export async function processAnchorEvent(rowId: number): Promise<void> {
       if (type !== 'nip.transfer.initiated') await settleFromAnchor(String(tid));
     } else if (CREDIT_EVENTS.includes(type)) {
       await creditInbound(row.payload);
-    }
+    } else console.log('anchor event ignored', type);
     await sb.from('webhook_events').update({ status: 'processed', processed_at: new Date().toISOString(), last_error: null }).eq('id', rowId);
   } catch (e) {
     await sb.from('webhook_events').update({ status: 'failed', attempts: row.attempts + 1, last_error: String((e as Error).message).slice(0, 200) }).eq('id', rowId);
