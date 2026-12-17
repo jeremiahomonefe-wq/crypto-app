@@ -25,14 +25,16 @@ function Selfie({ onShot }: { onShot: (b64: string) => void }) {
 }
 
 export default function Kyc({ onDone }: { onDone: () => void }) {
-  const [step, setStep] = useState<'bvn' | 'selfie'>('bvn'); const [bvn, setBvn] = useState(''); const [agree, setAgree] = useState(false);
+  const [step, setStep] = useState<'bvn' | 'selfie' | 'details'>('bvn'); const [shot, setShot] = useState(''); const [bvn, setBvn] = useState(''); const [agree, setAgree] = useState(false);
+  const [info, setInfo] = useState({ phone: '', line1: '', city: '', state: '', postalCode: '' });
+  const filled = Object.values(info).every((v) => v.trim().length >= 2);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
 
-  async function submit(selfie: string) {
+  async function submit() {
     setBusy(true); setErr('');
-    const r = await api.call('/api/kyc/verify', { bvn: await api.sealField(bvn, 'bvn'), selfie: await api.sealField(selfie, 'selfie') });
+    const r = await api.call('/api/kyc/verify', { bvn: await api.sealField(bvn, 'bvn'), selfie: await api.sealField(shot, 'selfie'), phone: info.phone, address: info });
     if (ok(r)) { if (!r.data.provisioned) await api.call('/api/kyc/provision'); return onDone(); }
-    setBusy(false); setStep('selfie');
+    setBusy(false); setStep('details');
     setErr(r.data?.locked || r.data?.error === 'locked' ? 'Too many attempts. Please try again in an hour.' : errText(r.data?.error));
   }
   return (
@@ -44,12 +46,19 @@ export default function Kyc({ onDone }: { onDone: () => void }) {
         <Note kind="info" icon={<Lock size={22} weight="duotone" />}>Your BVN and selfie are encrypted on your device before they leave it. We never store your selfie and never show your BVN.</Note>
         <label className="row" style={{ marginBottom: 22, alignItems: 'flex-start' }}><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 22, height: 22, marginTop: 2 }} /><span className="mut" style={{ lineHeight: 1.4 }}>I agree to my BVN and selfie being used to verify my identity.</span></label>
         <Btn disabled={bvn.length !== 11 || !agree} onClick={() => setStep('selfie')}>Continue</Btn>
-      </>) : (<>
+      </>) : step === 'selfie' ? (<>
         <p className="lead">Look straight at the camera in good light. Remove glasses or a hat if you can.</p>
         {err && <Note kind="bad">{err}</Note>}
-        {busy ? <Btn busy>Verifying</Btn> : <Selfie onShot={submit} />}
-        {!busy && <Btn variant="ghost" onClick={() => { setStep('bvn'); setErr(''); }}>Change BVN</Btn>}
+        <Selfie onShot={(img) => { setShot(img); setErr(''); setStep('details'); }} />
+        <Btn variant="ghost" onClick={() => { setStep('bvn'); setErr(''); }}>Change BVN</Btn>
         <p className="center mut" style={{ fontSize: 13 }}><ShieldCheck size={16} weight="fill" style={{ verticalAlign: -3 }} /> Verified by Dojah</p>
+      </>) : (<>
+        <p className="lead">Last step: your phone number and home address.</p>
+        {err && <Note kind="bad">{err}</Note>}
+        {([['phone', 'Phone number'], ['line1', 'Street address'], ['city', 'City'], ['state', 'State'], ['postalCode', 'Postal code']] as const).map(([k, label]) => (
+          <Field key={k} label={label}><input className="input" type={k === 'phone' ? 'tel' : 'text'} value={info[k]} onChange={(e) => setInfo({ ...info, [k]: e.target.value })} /></Field>))}
+        <Btn busy={busy} disabled={!filled} onClick={submit}>Verify my identity</Btn>
+        {!busy && <Btn variant="ghost" onClick={() => { setStep('selfie'); setErr(''); }}>Retake selfie</Btn>}
       </>)}
     </div>
   );

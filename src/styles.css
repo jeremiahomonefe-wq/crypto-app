@@ -272,3 +272,11 @@ textarea.input { height: 108px; font-size: 16px; }
   .circle { background: none; border: 0; box-shadow: none; height: 52px; }
 }
 .hero-blue .bal small, .hero-blue .delta { color: #c9d0ff; } .hero-blue .delta.pos { color: #6ee7a8; } .hero-blue .delta.neg { color: #ffb4b4; }
+
+/* ---------- white and blue ---------- */
+:root, [data-theme="light"], [data-theme="system"] { --bg: #fff; --brand: #1650e0; --brand-soft: #eaf0ff; --ink: #0f172a; --mut: #64748b; --line: #e5eaf3; --tile: #f1f5fd; --tile2: #f8faff; }
+@media (prefers-color-scheme: dark) { [data-theme="system"] { --bg: #fff; --brand: #1650e0; } }
+body, .app { background: var(--bg); } .app.welcome { background: #1650e0; } .hero-blue { background: #1650e0; }
+.btn:not(.soft):not(.ghost):not(.outline):not(.tint) { background: var(--brand); color: #fff; box-shadow: 0 8px 20px rgba(22,80,224,.22); }
+.input { background: #f8faff; border: 1px solid var(--line); } .input:focus { border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); outline: none; }
+.card, .grp, .setup { box-shadow: 0 6px 22px rgba(15,23,42,.05); } .action.primary .tile, .grp .ic { background: var(--brand); }
