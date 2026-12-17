@@ -20,7 +20,6 @@ auth.post('/signup', async (c) => {
   const email = normEmail(raw);
   if (!email) return c.json({ error: 'bad_input' }, 400);
   const refCode = typeof ref === 'string' && /^[A-Za-z0-9]{6,10}$/.test(ref) ? ref.toUpperCase() : undefined;   // a referral code, validated; the database links it
-  if (!(await allow(ipKey(c, 'signup'), 3600, 30)) || !(await allow(await emailKey('signup', email), 3600, 10))) return c.json({ error: 'slow_down' }, 429);
   const bad = passwordProblem(password);
   if (bad) return c.json({ error: bad }, 422);
   const meta = refCode ? { ref: refCode } : undefined;

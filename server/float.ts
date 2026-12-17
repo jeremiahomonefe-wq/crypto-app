@@ -6,6 +6,7 @@ import { env } from './config.js';
 import { alert } from './ops.js';
 import * as breet from './providers/breet.js';
 import * as anchor from './providers/anchor.js';
+import * as paystack from './providers/paystack.js';
 import { referenceRate } from './buy.js';
 
 export const rateSane = (prev: number | undefined, next: number) =>
@@ -26,7 +27,7 @@ export async function runFloat(): Promise<Record<string, unknown>> {
   const sb = db();
   if (!(await sb.rpc('try_lock', { p_key: 'float', p_seconds: 120 })).data) return { skipped: 'locked' };
 
-  const [bal, anchorKobo] = await Promise.all([breet.getBalances(), anchor.getBalanceKobo(env('ANCHOR_TREASURY_ACCOUNT_ID'))]);
+  const [bal, anchorKobo] = await Promise.all([breet.getBalances(), paystack.getBalanceKobo()]);
   const out: Record<string, unknown> = { breetUsd: bal.usd, breetNgn: bal.ngn, anchorKobo };
 
   // 1. Reconcile provider balances against our ledger (opening balances covers money that predates the ledger).

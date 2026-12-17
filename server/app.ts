@@ -1,3 +1,4 @@
+import { deposit } from './routes/deposit.js';
 import { Hono } from 'hono';
 import { handshake, envelope, type AppEnv } from './session.js';
 import { requireAuth } from './auth.js';
@@ -35,6 +36,7 @@ secure.route('/auth', auth);
 secure.route('/kyc', kyc);
 secure.route('/pin', pin);
 secure.route('/wallet', wallet);
+secure.route('/deposit', deposit);
 secure.route('/withdraw', withdraw);
 secure.route('/buy', buy);
 secure.route('/account', account);

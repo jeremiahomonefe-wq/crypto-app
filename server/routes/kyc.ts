@@ -43,8 +43,9 @@ kyc.post('/verify', async (c) => {
     return c.json({ error: 'bad_input' }, 400);
   }
 
-  const address = input.address ? parseAddress(input.address) : undefined;
-  if (input.address && !address) return c.json({ error: 'bad_address' }, 400);
+  const address = parseAddress(input.address), phone = ngPhone(input.phone);
+  if (!phone) return c.json({ error: 'bad_input' }, 400);
+  if (!address) return c.json({ error: 'bad_address' }, 400);
 
   const sb = db();
   const { data: p } = await sb.from('profiles').select('kyc_status,kyc_locked_until').eq('id', uid).single();
@@ -72,18 +73,16 @@ kyc.post('/verify', async (c) => {
     kyc_verified_at: new Date().toISOString(),
     kyc_attempts: 0,
     full_name: [i.firstName, i.lastName].filter(Boolean).join(' '),
-    phone: i.phone || null,
+    phone,
     bvn_cipher: await encryptAtRest(bvn, 'bvn'),
     bvn_hash: bvnHash,
     bvn_last4: bvn.slice(-4),
-    kyc_data_cipher: await encryptAtRest(JSON.stringify({ ...i, dob: toIsoDate(i.dob), gender: toGender(i.gender), address }), 'kyc'),
+    kyc_data_cipher: await encryptAtRest(JSON.stringify({ ...i, phone, dob: toIsoDate(i.dob), gender: toGender(i.gender), address }), 'kyc'),
   }).eq('id', uid);
   if (error) return c.json({ error: error.code === '23505' ? 'verification_failed' : 'server_error' }, 422);
 
   await notifyUser(uid, 'security', { event: 'kyc_verified' });
-  // Verification is committed first; a provider outage must not make the user re-do the selfie.
-  const provisioned = await provisionAnchor(uid, await userEmail(uid)).then(() => true, () => false);
-  return c.json({ status: 'verified', provisioned });
+  return c.json({ status: 'verified', provisioned: true });
 });
 
 // Retry endpoint for users whose Anchor provisioning failed after verification.

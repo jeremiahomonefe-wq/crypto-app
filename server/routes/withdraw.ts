@@ -3,7 +3,7 @@ import { db } from '../db.js';
 import { requireAuth } from '../auth.js';
 import { unsealField, type AppEnv } from '../session.js';
 import { pinGate, COOLING_MS } from '../pingate.js';
-import * as anchor from '../providers/anchor.js';
+import * as anchor from '../providers/paystack.js';
 import { namesMatch, startTransfer } from '../withdraw.js';
 import { isAccountNumber, isBankCode, isIdemKey, isKobo, isUuid, maskLast4 } from '../validate.js';
 import { levelFor, pointsOf } from '../levels.js';

@@ -1,5 +1,6 @@
 import { db } from './db.js';
-import * as anchor from './providers/anchor.js';
+import * as anchor from './providers/paystack.js';
+import { AnchorError } from './providers/anchor.js';
 
 // Pooled treasury account (default) or the user's own Anchor deposit account.
 // Choose with ANCHOR_PAYOUT_SOURCE=treasury|user; treasury needs ANCHOR_TREASURY_ACCOUNT_ID.
@@ -42,14 +43,14 @@ export async function startTransfer(wdId: string, retry = false): Promise<string
   try {
     const t = await anchor.createNipTransfer({
       amountKobo: Number(w.amount), reference: transferReference(w.id),
-      accountId: await sourceAccountId(w.user_id), counterpartyId: bank!.anchor_counterparty_id!, reason: 'Withdrawal',
+      counterpartyId: bank!.anchor_counterparty_id!, reason: 'Withdrawal',
     });
     if (t.state === 'failed') return (await settle(wdId, 'failed', t.id)) ?? 'failed';
     return (await settle(wdId, t.state === 'completed' ? 'completed' : 'processing', t.id)) ?? 'processing';
   } catch (e) {
     // 4xx = Anchor definitively refused: reverse now. Anything else (timeout, 5xx): outcome unknown,
     // leave 'pending' for the sweep to resolve by reference. NEVER reverse on an unknown outcome.
-    if (e instanceof anchor.AnchorError && e.status >= 400 && e.status < 500) {
+    if (e instanceof AnchorError && e.status >= 400 && e.status < 500) {
       if (!retry) return (await settle(wdId, 'failed')) ?? 'failed';
       await sb.from('withdrawals').update({ needs_review: true, review_note: `anchor_${e.status}_on_retry` }).eq('id', wdId);
     }
