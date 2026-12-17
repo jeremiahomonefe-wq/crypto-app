@@ -4,6 +4,7 @@
 import { env } from '../config.js';
 
 export class AnchorError extends Error {
+  detail?: string;
   constructor(public status: number, message = 'anchor_error') { super(message); this.name = 'AnchorError'; }
 }
 
@@ -21,7 +22,9 @@ async function anchor(path: string, init: { method?: string; body?: unknown } = 
     // Log Anchor's own reason, with long numbers (BVN, account numbers) and emails masked.
     const why = (await res.text().catch(() => '')).replace(/\d{6,}/g, '***').replace(/[^\s"']+@[^\s"']+/g, '***').slice(0, 300);
     console.error('anchor failed', path.split('/').slice(0, 4).join('/'), res.status, why);
-    throw new AnchorError(res.status);
+    const err = new AnchorError(res.status);
+    err.detail = `${path.split('?')[0].split('/').slice(3, 4).join('')}: ${why}`;
+    throw err;
   }
   return (await res.json().catch(() => ({}))) as any;
 }
